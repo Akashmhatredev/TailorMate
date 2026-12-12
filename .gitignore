@@ -1,16 +1,10 @@
-# Python
-backend/.venv/
-__pycache__/
-*.pyc
-.pytest_cache/
-
-# Node
 node_modules/
-frontend/dist/
+dist/
 
 # Secrets and local settings
 .env
 .env.*
 !.env.example
 
+.vercel/
 .DS_Store

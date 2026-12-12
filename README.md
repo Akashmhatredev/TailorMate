@@ -2,82 +2,119 @@
 
 Customer and measurement records for a women's tailoring shop. Add customers, record blouse, kurti, salwar or custom measurements, keep every past record, and download or print a clean A4 measurement sheet.
 
-- **Frontend:** Vue 3, Quasar 2, Vite, Axios (`frontend/`)
-- **Backend:** Flask 3, SQLAlchemy 2, PostgreSQL, python-docx (`backend/`)
+One Vue app, with Supabase as the backend and Vercel for hosting. There is no server of our own.
 
-## Requirements
+- **App:** Vue 3, Quasar 2, Vite (JavaScript)
+- **Backend:** Supabase (Postgres, Auth, Row Level Security) through `@supabase/supabase-js`
+- **Exports:** made in the browser (`html-to-image`, `jspdf`, `docx`)
 
-- Node 24 (`frontend/.nvmrc`)
-- Python 3.10 or newer
-- PostgreSQL 14 or newer
+## Set up
 
-## First-time setup
+You need Node 24 (`.nvmrc`) and a free Supabase account.
+
+### 1. Create a Supabase project
+
+At [supabase.com](https://supabase.com) choose **New project**, give it a name and a database password, and pick the region closest to the shop (Mumbai for India).
+
+### 2. Create the tables
+
+Open **SQL Editor > New query**, paste the whole of [`supabase/schema.sql`](supabase/schema.sql) and press **Run**. It creates `customers`, `measurement_records` and `shop_settings` with Row Level Security. It is safe to run again.
+
+### 3. Turn on email and password sign-in
+
+Open **Authentication > Sign In / Providers** (called **Providers** in older dashboards) and check that **Email** is enabled. It is by default.
+
+- **Confirm email** is on by default: a new account gets a confirmation link by email and can sign in only after opening it. For a single shop you can switch it off, and accounts then work straight away.
+- Once the shop's account exists, switch off **Allow new users to sign up** on the same page. The app then hides "Create an account".
+
+### 4. Add the project's URL and key
+
+In the Supabase dashboard open **Project Settings > API** and copy the **Project URL** and the **anon** public key (newer dashboards call it the **publishable** key).
 
 ```bash
-# Database
-createdb tailormate
-createdb tailormate_test        # only needed to run the tests
+cp .env.example .env
+```
 
-# Backend
-cd backend
-python3.10 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-cp .env.example .env            # then set SECRET_KEY (the file says how)
-.venv/bin/flask --app wsgi init-db
+```
+VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-public-key
+```
 
-# Frontend
-cd ../frontend
+Never put the `service_role` (secret) key in this file or anywhere in the app. Everything prefixed `VITE_` is shipped to the browser.
+
+### 5. Run it
+
+```bash
 npm install
+npm run dev        # http://localhost:9000
 ```
 
-## Run locally
+Create an account on the sign-in screen, then add the shop's name and logo under Settings.
+
+## Deploy to Vercel
+
+### 6. Push to GitHub
 
 ```bash
-# Terminal 1: API on http://localhost:5055
-cd backend && .venv/bin/flask --app wsgi run --port 5055 --debug
-
-# Terminal 2: app on http://localhost:9000 (proxies /api to the API)
-cd frontend && npm run dev
+git add -A
+git commit -m "feat: move to Supabase and Vercel"
+git push origin main
 ```
 
-Open http://localhost:9000 and create an account.
+### 7. Import the repository
+
+At [vercel.com](https://vercel.com) choose **Add New > Project** and import the GitHub repository. Leave the root directory as `./`. `vercel.json` already sets the framework (Vite), the build command (`npm run build`), the output folder (`dist`) and the rewrite that lets a page such as `/customers/…` be refreshed without a 404.
+
+### 8. Add the environment variables
+
+Before deploying, add both variables under **Environment Variables** (later: **Settings > Environment Variables**), for Production and Preview:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+
+They are read when the app is built, so redeploy after changing them.
+
+### 9. Deploy
+
+Press **Deploy**. Then, in Supabase under **Authentication > URL Configuration**, set **Site URL** to the Vercel address (for example `https://tailormate.vercel.app`) so confirmation emails lead back to the app.
+
+If the sign-in screen says the app is not connected to Supabase, the two variables are missing from that build.
 
 ## Tests
 
 ```bash
-cd backend && .venv/bin/python -m pytest
+npm test          # 18 tests, no Supabase project or network needed
+npm run build     # production build into dist/
 ```
 
-The tests use the `tailormate_test` database (override with `TEST_DATABASE_URL`) and empty its tables on every run. They refuse to run against a database whose name does not end in `_test`.
-
-## Deploy
-
-One process can serve everything: when `frontend/dist` exists, Flask serves the built app as well as the API.
-
-```bash
-cd frontend && npm ci && npm run build
-cd ../backend && pip install -r requirements.txt
-flask --app wsgi init-db
-gunicorn wsgi:app --bind 0.0.0.0:8000
-```
-
-Environment variables (see `backend/.env.example`):
-
-| Variable | Purpose |
-| --- | --- |
-| `SECRET_KEY` | Signs login tokens. Required. Changing it signs everyone out. |
-| `DATABASE_URL` | PostgreSQL connection string. |
-| `ALLOW_REGISTRATION` | Set to `false` after creating the shop account, so nobody else can sign up. |
-| `CORS_ORIGINS` | Only when the frontend is hosted on another origin. Then also build the frontend with `VITE_API_URL` pointing at the API (for example `https://api.example.com/api`). |
-
-Serve it over HTTPS. To reset a forgotten password: `flask --app wsgi set-password someone@example.com`.
+`tests/schema.test.mjs` applies `supabase/schema.sql` to an in-memory Postgres and checks Row Level Security (one user cannot read or change another's rows, signed-out visitors can do nothing), ownership, history snapshots, cascades and constraints. `tests/validation.test.mjs` covers the checks made before saving.
 
 ## How it fits together
 
-- `backend/app/models.py`: the five tables. A measurement record stores its own copy of each label and value in `measurement_record_values`, so old records never change when the garment templates do.
-- `backend/app/measurements.py`: saving always inserts a new record; editing changes only the record being edited.
-- `backend/app/export_docx.py`: builds the Word file.
-- `frontend/src/garments.js`: the standard fields for each garment.
-- `frontend/src/components/MeasurementSheet.vue`: the A4 sheet. The PDF, PNG and JPG are pictures of it, made in the browser (`frontend/src/exporter.js`); printing shows only this sheet (print rules in `frontend/src/css/app.css`).
+```
+public/                 icons and web manifest
+src/
+  assets/app.css        colours, Quasar overrides, print rules
+  components/
+    customers/          add/edit dialog, type-ahead search
+    measurements/       the A4 sheet, compare dialog, off-screen export copy
+  layouts/MainLayout.vue
+  pages/                Login, Dashboard, Customers, CustomerDetails,
+                        MeasurementForm, MeasurementView, Settings
+  router/index.js       routes; every screen except sign-in needs a signed-in user
+  services/             all Supabase calls (auth, customers, measurements, settings) and exports
+  stores/session.js     who is signed in, and their shop settings
+  utils/                garment field lists, formatting, validation
+supabase/schema.sql     tables, constraints, indexes and RLS policies
+tests/                  schema/RLS and validation tests
+```
 
-Progress and known limits are in `IMPLEMENT.md`.
+- A measurement record stores its sheet as one JSON snapshot (`measurements`: garment name, unit, and each label with its value), so old records never change when the garment lists in `src/utils/garments.js` do.
+- Saving always inserts a new record; editing changes only the record being edited.
+- The shop logo is shrunk in the browser and stored in `shop_settings.logo_url` as a small data URL, so no Storage bucket is needed.
+- The PDF, PNG and JPG are pictures of the sheet; the Word file is built with `docx`; printing shows only the sheet.
+
+## Good to know
+
+- Deleting a user in the Supabase dashboard also deletes all of that user's customers and measurements.
+- There is no "forgot password" screen yet. See `IMPLEMENT.md` for this and the other known limits.

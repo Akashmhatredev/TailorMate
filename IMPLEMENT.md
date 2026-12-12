@@ -1,51 +1,49 @@
-# TailorMate MVP: implementation checklist
+# TailorMate: implementation checklist
 
-## Setup
-- [x] Backend: Flask 3 + SQLAlchemy 2 (`backend/`), Python 3.10 virtualenv
-- [x] Frontend: Vue 3 + Quasar 2 on Vite (`frontend/`), Axios
-- [x] PostgreSQL: databases `tailormate` and `tailormate_test`, tables created with `flask init-db`
+## Before the migration (2026-12-12)
 
-## Database
-- [x] `users`, `customers`, `measurement_records`, `measurement_record_values`, `shop_settings`
-- [x] Foreign keys with cascade delete, `created_at` / `updated_at` timestamps
-- [x] Every customer belongs to one user; every record belongs to one customer
+Two folders: `frontend/` (Vue 3, Quasar, Vite, Axios) and `backend/` (Flask, SQLAlchemy, PostgreSQL, python-docx). The frontend called Flask's REST API under `/api`; login used a signed token from Flask; the Word file was built on the server. Tables: `users`, `customers`, `measurement_records`, `measurement_record_values`, `shop_settings`.
 
-## Authentication
-- [x] Register, sign in, sign out (hashed passwords, 30-day signed token)
-- [x] Every data route requires a token and only returns the signed-in user's data
-- [x] Sign-up can be closed with `ALLOW_REGISTRATION=false`
-- [x] `flask set-password <email>` for a forgotten password
+## Migration to Supabase and Vercel
 
-## Customers
-- [x] Add, edit, delete (with confirmation), open profile
-- [x] Search by name, mobile or alternate number; paged list
-- [x] Dashboard: totals, recently added, quick add, type-ahead search
+- [x] Frontend moved to the repository root in the target layout (history kept with `git mv`); `frontend/` and `backend/` are gone
+- [x] Flask, SQLAlchemy, Axios and every Python file removed; no server of our own remains
+- [x] `src/services/supabase.js` reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`; with either missing the sign-in screen says what to add
+- [x] Service modules replace the REST calls: `authService`, `customerService`, `measurementService`, `settingsService`, `exportService`
+- [x] `supabase/schema.sql`: `customers`, `measurement_records` (JSONB snapshot), `shop_settings`, with keys, indexes, constraints, `updated_at` triggers
+- [x] Row Level Security on all three tables, with select / insert / update / delete policies limited to the row's owner
+- [x] Supabase Auth: email + password sign-in, sign-up, sign-out, saved session, protected routes, reaction to sign-out and expiry
+- [x] Word export moved to the browser (`docx`); PDF, PNG, JPG and print unchanged
+- [x] `vercel.json` (Vite, `npm run build`, `dist`, SPA rewrite), `.env.example`, `.gitignore`
+- [x] README rewritten with the Supabase and Vercel steps
 
-## Measurements
-- [x] Blouse, Kurti, Salwar / Pant with their standard fields; Custom with free names
-- [x] Extra named measurements on any garment
-- [x] Inches by default, centimetres supported; optional fields; decimals to 1/8 (0.125)
-- [x] Each save is a new record; labels and values are stored as a snapshot
-- [x] History: view, filter by garment, edit, duplicate, delete
-- [x] Compare two records side by side with the change per measurement
+## Features kept
 
-## Export and print
-- [x] A4 measurement sheet: shop name and logo, customer, mobile, address, date, garment, values, notes
-- [x] Download PDF, Word (.docx), PNG, JPG and Print, from the sheet screen and from the history list
-- [x] Print shows only the sheet (no navigation), A4 with margins
+- [x] Dashboard: totals, recently added customers, quick add, type-ahead search
+- [x] Customers: add, edit, delete, search by name or number, paged list, profile
+- [x] Measurements: Blouse, Kurti, Salwar / Pant, Custom; extra named rows; inches or centimetres; optional fields; decimals to 1/8
+- [x] History: every save is a new record; view, filter by garment, edit, duplicate, delete, compare two
+- [x] A4 sheet: PDF, Word, PNG, JPG, print, from the sheet screen and the history list
+- [x] Desktop sidebar, phone bottom navigation
 
-## Design
-- [x] Off-white background, white cards, muted pink accent, subtle borders
-- [x] Desktop sidebar; phone header with bottom navigation; responsive forms
+## What was tested, and how
 
-## Tests
-- [x] Backend: 51 pytest tests against real PostgreSQL (auth, isolation between users, CRUD, search, history, validation, Word export, settings)
-- [x] Browser: 78 end-to-end checks in Chrome against the dev servers and against the production build served by Flask (every screen, all five exports, print layout, phone layout)
+- [x] `npm test`: 18 tests pass. The real `schema.sql` runs in an in-memory Postgres; they cover RLS between two users, signed-out access, ownership, snapshots, cascades and constraints, plus the validation rules.
+- [x] `npm run build` succeeds, with and without the environment variables.
+- [x] Browser pass in Chrome, 88 checks, on the dev server and on the production build: sign-up, sign-in, session after reload, every screen, all five exports (including the contents of the Word file), print layout, phone layout, a second account that cannot see the first one's data, sign-up with email confirmation on, and sign-ups disabled.
+- [ ] **Not yet run against a real Supabase project.** No credentials were available, so the browser pass used a local stand-in for Supabase's HTTP API, with the app's real Supabase SDK in front of it and real Postgres enforcing `schema.sql` behind it. Supabase's own auth and API servers have not seen this app yet: do one pass through sign-up, a customer, a measurement and each export after step 5 of the README.
 
-## Not built (out of scope)
-Orders, payments, billing, inventory, employees, accounting, reporting, roles.
+## Data migration
+
+None needed. The old local database (`tailormate`) was checked on 2026-12-12 and every table was empty. It has not been dropped; remove it when you no longer want it: `dropdb tailormate && dropdb tailormate_test`.
 
 ## Known limits
+
+- No "forgot password" screen. A recovery email from the Supabase dashboard signs the user in, but the app has no screen to choose a new password.
 - The PDF is a picture of the sheet, so its text cannot be selected. Use the Word file when the text needs editing.
-- No email password reset and no login rate limiting. Put the app behind HTTPS, and close sign-up once the shop account exists.
-- Tables are created with `db.create_all()`; there are no migrations yet. A later schema change needs one.
+- Customer search treats `*` as "anything".
+- The validation in `src/utils/validation.js` runs in the browser; the database enforces ownership and the basic shape of every row, not every rule (for example, two measurements with the same name).
+
+## Not built (out of scope)
+
+Orders, payments, billing, inventory, employees, accounting, reporting, roles.
