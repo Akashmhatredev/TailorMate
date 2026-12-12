@@ -1,0 +1,265 @@
+:root {
+  --tm-bg: #faf7f4;
+  --tm-card: #ffffff;
+  --tm-border: #ebe4df;
+  --tm-text: #2b2326;
+  --tm-muted: #6f6468;
+  --tm-rose: #a8526c;
+  --tm-rose-soft: #f7ecef;
+}
+
+body {
+  font-family: 'DM Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--tm-bg);
+  color: var(--tm-text);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--tm-rose);
+}
+
+/* ---------- Shared pieces ---------- */
+
+.tm-page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 28px 28px 48px;
+}
+
+.tm-title {
+  margin: 0;
+  font-size: 23px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+.tm-subtitle {
+  margin: 2px 0 0;
+  color: var(--tm-muted);
+}
+
+.tm-section-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* Vertical stack of form fields with an even gap. */
+.tm-stack {
+  display: grid;
+  gap: 16px;
+}
+
+.tm-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.tm-muted {
+  color: var(--tm-muted);
+}
+
+.tm-wordmark {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 600;
+  font-size: 27px;
+  line-height: 1;
+  color: var(--tm-text);
+  text-decoration: none;
+}
+
+.tm-wordmark span {
+  color: var(--tm-rose);
+}
+
+.tm-avatar {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tm-rose-soft);
+  color: var(--tm-rose);
+  font-weight: 600;
+}
+
+.tm-empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--tm-muted);
+}
+
+.tm-empty .q-icon {
+  color: #cdbfc4;
+}
+
+.tm-pre {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.tm-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Quasar, toned down to the TailorMate look ---------- */
+
+.q-card {
+  border-radius: 12px;
+  box-shadow: none;
+  border: 1px solid var(--tm-border);
+  background: var(--tm-card);
+}
+
+.q-btn {
+  text-transform: none;
+  font-weight: 500;
+  border-radius: 8px;
+}
+
+.q-btn--round,
+.q-btn--fab {
+  border-radius: 50%;
+}
+
+.q-field--outlined .q-field__control {
+  border-radius: 8px;
+  background: #fff;
+}
+
+.q-field--outlined .q-field__control:before {
+  border-color: #dcd3cd;
+}
+
+.q-separator {
+  background: var(--tm-border);
+}
+
+.q-drawer--bordered,
+.q-header--bordered,
+.q-footer--bordered {
+  border-color: var(--tm-border);
+}
+
+.q-item {
+  min-height: 44px;
+}
+
+.q-item__label--caption,
+.q-item__section--side:not(.q-item__section--avatar) {
+  color: var(--tm-muted);
+}
+
+.q-card__actions .q-btn--rectangle {
+  padding: 4px 16px;
+}
+
+.q-menu,
+.q-dialog__inner > div {
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(43, 35, 38, 0.12);
+}
+
+.q-dialog__inner > .q-card {
+  border: 0;
+}
+
+.q-dialog__backdrop {
+  background: rgba(43, 35, 38, 0.35);
+}
+
+/* ---------- Layout ---------- */
+
+.tm-nav .q-item {
+  margin: 2px 10px;
+  border-radius: 8px;
+  color: var(--tm-muted);
+  font-weight: 500;
+}
+
+.tm-nav .q-item.tm-nav--active {
+  background: var(--tm-rose-soft);
+  color: var(--tm-rose);
+}
+
+.tm-bottom-nav {
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.tm-bottom-nav a {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--tm-muted);
+  text-decoration: none;
+}
+
+.tm-bottom-nav a.tm-nav--active {
+  color: var(--tm-rose);
+}
+
+@media (max-width: 599px) {
+  .tm-page {
+    padding: 18px 14px 32px;
+  }
+
+  .tm-pair {
+    grid-template-columns: 1fr;
+  }
+
+  .tm-title {
+    font-size: 21px;
+  }
+}
+
+/* ---------- Printing and export ---------- */
+
+/* Off-screen copy of the A4 sheet that exports and printing are made from. */
+.sheet-host {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 794px;
+  pointer-events: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  /* Only the measurement sheet prints: no navigation, dialogs, menus or notifications. */
+  body > *:not(#q-app),
+  #q-app > *:not(.sheet-host) {
+    display: none !important;
+  }
+
+  .sheet-host {
+    position: static;
+    width: auto;
+  }
+
+  .sheet-host .sheet {
+    width: 100%;
+    min-height: 0;
+  }
+}
