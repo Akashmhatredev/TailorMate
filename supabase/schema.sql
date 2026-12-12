@@ -57,7 +57,9 @@ create table if not exists public.measurement_records (
   measurement_date date not null default current_date,
   -- Snapshot of the sheet as it was measured:
   --   { "garment_name": "Blouse", "unit": "in",
-  --     "values": [ { "label": "Length", "value": 14.5 }, { "label": "Upper Bust", "value": null } ] }
+  --     "values": [ { "label": "Length", "value": 14.5, "fraction": "1/2" },
+  --                 { "label": "Waist", "value": 28.25 }, { "label": "Upper Bust", "value": null } ] }
+  -- "fraction" is there only when the value was entered as a fraction (14 1/2), so it is shown that way.
   -- Labels are copied in, so changing the garment lists in the app never alters an old record.
   measurements jsonb not null,
   notes text check (char_length(notes) <= 2000),

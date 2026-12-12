@@ -20,11 +20,6 @@ export function today() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-/** 14.5 -> "14.5", 14 -> "14", empty -> a dash. */
-export function formatValue(value) {
-  return value === null || value === undefined || value === '' ? '—' : String(Number(value))
-}
-
 export function unitName(unit) {
   return unit === 'cm' ? 'Centimetres' : 'Inches'
 }

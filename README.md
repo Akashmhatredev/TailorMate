@@ -83,7 +83,7 @@ If the sign-in screen says the app is not connected to Supabase, the two variabl
 ## Tests
 
 ```bash
-npm test          # 18 tests, no Supabase project or network needed
+npm test          # 26 tests, no Supabase project or network needed
 npm run build     # production build into dist/
 ```
 
@@ -109,7 +109,7 @@ supabase/schema.sql     tables, constraints, indexes and RLS policies
 tests/                  schema/RLS and validation tests
 ```
 
-- A measurement record stores its sheet as one JSON snapshot (`measurements`: garment name, unit, and each label with its value), so old records never change when the garment lists in `src/utils/garments.js` do.
+- A measurement record stores its sheet as one JSON snapshot (`measurements`: garment name, unit, and each label with its value), so old records never change when the garment lists in `src/utils/garments.js` do. A value entered as a fraction also keeps it (`"fraction": "1/2"`), so it is shown as 14½ rather than 14.5; `src/utils/measure.js` reads and writes these.
 - Saving always inserts a new record; editing changes only the record being edited.
 - The shop logo is shrunk in the browser and stored in `shop_settings.logo_url` as a small data URL, so no Storage bucket is needed.
 - The PDF, PNG and JPG are pictures of the sheet; the Word file is built with `docx`; printing shows only the sheet.

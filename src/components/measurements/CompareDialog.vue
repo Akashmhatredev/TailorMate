@@ -22,8 +22,8 @@
           <tbody>
             <tr v-for="row in rows" :key="row.label" :class="{ 'compare--changed': row.changed }">
               <td>{{ row.label }}</td>
-              <td class="text-right tm-num">{{ formatValue(row.before) }}</td>
-              <td class="text-right tm-num">{{ formatValue(row.after) }}</td>
+              <td class="text-right tm-num"><MeasureValue :item="row.before" /></td>
+              <td class="text-right tm-num"><MeasureValue :item="row.after" /></td>
               <td class="text-right tm-num text-weight-medium">{{ row.change }}</td>
             </tr>
           </tbody>
@@ -40,7 +40,9 @@
 
 <script setup>
 import { computed } from 'vue'
-import { formatDate, formatValue, unitName } from '../../utils/format'
+import { formatDate, unitName } from '../../utils/format'
+import { formatChange } from '../../utils/measure'
+import MeasureValue from './MeasureValue.vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -68,15 +70,20 @@ const rows = computed(() => {
   const after = new Map(newer.value.values.map((v) => [key(v.label), v]))
   const labels = [...newer.value.values, ...older.value.values.filter((v) => !after.has(key(v.label)))].map((v) => v.label)
 
+  const sameUnit = older.value.unit === newer.value.unit
+
   return labels.map((label) => {
-    const a = before.get(key(label))?.value ?? null
-    const b = after.get(key(label))?.value ?? null
+    const itemA = before.get(key(label)) ?? null
+    const itemB = after.get(key(label)) ?? null
+    const a = itemA?.value ?? null
+    const b = itemB?.value ?? null
     let change = '—'
     let changed = a !== null || b !== null
     if (a !== null && b !== null) {
-      const diff = Math.round((b - inUnit(a, older.value.unit, newer.value.unit)) * 100) / 100
+      const diff = Math.round((b - inUnit(a, older.value.unit, newer.value.unit)) * 1000) / 1000
       changed = diff !== 0
-      change = diff === 0 ? 'Same' : `${diff > 0 ? '+' : '−'}${Math.abs(diff)}`
+      // Written as a fraction (+1/4) when either record was measured in fractions.
+      change = diff === 0 ? 'Same' : formatChange(diff, sameUnit && Boolean(itemA.fraction || itemB.fraction))
     } else if (a !== null) {
       change = 'Removed'
     } else if (b !== null) {
@@ -84,7 +91,7 @@ const rows = computed(() => {
     } else {
       changed = false
     }
-    return { label, before: a, after: b, change, changed }
+    return { label, before: itemA, after: itemB, change, changed }
   })
 })
 </script>

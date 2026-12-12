@@ -53,11 +53,13 @@
       <q-card class="q-mb-md">
         <q-card-section>
           <h2 class="tm-section-title">Measurements</h2>
-          <p class="tm-muted" style="font-size: 13.5px; margin: 2px 0 16px">In {{ unitName(form.unit).toLowerCase() }}. Leave a field empty if it is not needed. Decimals such as 14.5 are fine.</p>
+          <p class="tm-muted" style="font-size: 13.5px; margin: 2px 0 16px">In {{ unitName(form.unit).toLowerCase() }}. Leave a field empty if it is not needed. Use decimals (14.5) or pick a fraction with ½.</p>
 
           <div v-if="fixedRows.length" class="row q-col-gutter-md">
             <div v-for="row in fixedRows" :key="row.label" class="col-6 col-sm-4 col-md-3">
-              <q-input v-model="row.value" outlined inputmode="decimal" autocomplete="off" maxlength="7" :label="row.label" :suffix="form.unit" :rules="[isMeasure]" hide-bottom-space />
+              <q-input v-model="row.value" outlined inputmode="decimal" autocomplete="off" maxlength="10" :label="row.label" :suffix="form.unit" :rules="[isMeasure]" hide-bottom-space class="measure-field">
+                <template #append><FractionPicker :label="row.label" :current="fractionIn(row)" @pick="row.value = withFraction(row.value, $event)" /></template>
+              </q-input>
             </div>
           </div>
 
@@ -67,8 +69,10 @@
               <div class="col">
                 <q-input v-model="row.label" outlined dense label="Name" maxlength="80" />
               </div>
-              <div style="width: 132px">
-                <q-input v-model="row.value" outlined dense inputmode="decimal" autocomplete="off" maxlength="7" label="Value" :suffix="form.unit" :rules="[isMeasure]" hide-bottom-space />
+              <div style="width: 168px">
+                <q-input v-model="row.value" outlined dense inputmode="decimal" autocomplete="off" maxlength="10" label="Value" :suffix="form.unit" :rules="[isMeasure]" hide-bottom-space>
+                  <template #append><FractionPicker :label="row.label || 'this measurement'" :current="fractionIn(row)" @pick="row.value = withFraction(row.value, $event)" /></template>
+                </q-input>
               </div>
               <div class="col-auto">
                 <q-btn flat round dense icon="o_close" color="secondary" class="q-mt-xs" :aria-label="`Remove ${row.label || 'this measurement'}`" @click="removeRow(row)" />
@@ -103,6 +107,8 @@ import { createRecord, getRecord, updateRecord } from '../services/measurementSe
 import { loadShop } from '../services/settingsService'
 import { formatDate, today, unitName } from '../utils/format'
 import { GARMENTS, MAX_VALUES, garmentFields } from '../utils/garments'
+import { measureInput, parseMeasure, withFraction } from '../utils/measure'
+import FractionPicker from '../components/measurements/FractionPicker.vue'
 
 const $q = useQuasar()
 const route = useRoute()
@@ -130,8 +136,10 @@ const backTo = computed(() =>
 )
 
 // Plain text inputs with a decimal keypad: a number input silently changes when the page is scrolled over it.
-const isMeasure = (value) => String(value ?? '').trim() === '' || /^\d{1,3}([.,]\d{1,3})?$/.test(String(value).trim()) || 'Use a number like 14.5'
-const toNumber = (value) => (String(value ?? '').trim() === '' ? null : String(value).trim().replace(',', '.'))
+// They take 14, 14.5 or 14 1/2; on phones the fraction comes from the ½ picker in the field.
+const isMeasure = (value) => !parseMeasure(value)?.error || 'Use a number like 14.5 or 14 1/2'
+const toText = (value) => (String(value ?? '').trim() === '' ? null : String(value).trim())
+const fractionIn = (row) => parseMeasure(row.value)?.fraction || ''
 
 function makeRow(label, value, fixed) {
   return { id: nextRowId++, label, value: value ?? '', fixed }
@@ -143,7 +151,7 @@ function setGarment(type) {
   const typed = new Map(rows.value.map((row) => [row.label.trim().toLowerCase(), row.value]))
   const standard = garmentFields(type)
   const names = new Set(standard.map((label) => label.toLowerCase()))
-  const extras = rows.value.filter((row) => !row.fixed && (row.label.trim() || toNumber(row.value) !== null) && !names.has(row.label.trim().toLowerCase()))
+  const extras = rows.value.filter((row) => !row.fixed && (row.label.trim() || toText(row.value) !== null) && !names.has(row.label.trim().toLowerCase()))
   form.garment_type = type
   rows.value = [...standard.map((label) => makeRow(label, typed.get(label.toLowerCase()), true)), ...extras]
   if (!rows.value.length) rows.value = [1, 2, 3].map(() => makeRow('', '', false))
@@ -156,7 +164,7 @@ function fillFrom(record) {
   form.garment_name = record.garment_type === 'custom' && record.garment_name !== 'Custom' ? record.garment_name : ''
   form.unit = record.unit
   form.notes = record.notes || ''
-  rows.value = record.values.map((v) => makeRow(v.label, v.value, standard.has(v.label)))
+  rows.value = record.values.map((v) => makeRow(v.label, measureInput(v), standard.has(v.label)))
 }
 
 function addRow() {
@@ -199,7 +207,7 @@ async function load() {
 
 async function save() {
   const values = rows.value
-    .map((row) => ({ label: row.label.trim(), value: toNumber(row.value) }))
+    .map((row) => ({ label: row.label.trim(), value: toText(row.value) }))
     .filter((v) => v.label || v.value !== null)
   if (values.some((v) => !v.label)) return $q.notify({ type: 'warning', message: 'Give every measurement a name.' })
   if (!values.some((v) => v.value !== null)) return $q.notify({ type: 'warning', message: 'Enter at least one measurement.' })
@@ -226,6 +234,17 @@ onMounted(load)
   font-size: 13.5px;
   font-weight: 500;
   color: var(--tm-muted);
+}
+
+/* Small phones: a little less padding so names like "Sleeve Length" fit beside the ½ picker. */
+@media (max-width: 380px) {
+  .measure-field :deep(.q-field__control) {
+    padding: 0 8px 0 10px;
+  }
+
+  .measure-field :deep(.q-field__label) {
+    font-size: 14.5px;
+  }
 }
 
 .unit-toggle {

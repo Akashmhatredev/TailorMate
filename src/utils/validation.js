@@ -2,6 +2,7 @@
 // stores and throw an Error whose message can be shown to the user. The database repeats the
 // important rules as constraints (supabase/schema.sql).
 import { GARMENTS, MAX_VALUES } from './garments.js'
+import { parseMeasure } from './measure.js'
 
 const UNITS = ['in', 'cm']
 const MAX_LOGO_CHARS = 400000 // about 300 KB of image; logos are shrunk well below this before upload
@@ -25,13 +26,12 @@ function phone(value, label, required = false) {
   return digits
 }
 
+/** { value } or { value, fraction } (see utils/measure.js), or null when left empty. */
 function measure(raw, label) {
-  if (raw === null || raw === undefined || raw === '') return null
-  const typed = String(raw).trim().replace(',', '.')
-  if (!/^\d+(\.\d+)?$/.test(typed)) throw new Error(`${label} must be a number.`)
-  const value = Number(typed)
-  if (value >= 1000) throw new Error(`${label} must be between 0 and 999.`)
-  return Math.round(value * 1000) / 1000 // three decimals, so 1/8 inch (0.125) is kept exactly
+  const parsed = parseMeasure(raw)
+  if (parsed?.error === 'range') throw new Error(`${label} must be between 0 and 999.`)
+  if (parsed?.error) throw new Error(`${label} must be a number, like 14.5 or 14 1/2.`)
+  return parsed
 }
 
 export function cleanCustomer(fields) {
@@ -58,7 +58,7 @@ export function cleanValues(raw) {
     }
     if (seen.has(label.toLowerCase())) throw new Error(`"${label}" is listed twice.`)
     seen.add(label.toLowerCase())
-    rows.push({ label, value: measure(item.value, label) })
+    rows.push({ label, ...(measure(item.value, label) ?? { value: null }) })
   }
   if (!rows.some((row) => row.value !== null)) throw new Error('Enter at least one measurement.')
   return rows

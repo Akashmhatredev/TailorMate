@@ -1,6 +1,7 @@
 import { nextTick, reactive } from 'vue'
 import { Notify } from 'quasar'
-import { fileName, formatDate, formatValue, unitName } from '../utils/format'
+import { fileName, formatDate, unitName } from '../utils/format'
+import { formatMeasure } from '../utils/measure'
 import { loadShop } from './settingsService'
 
 // The five actions every measurement record offers. Everything is made in the browser.
@@ -148,7 +149,7 @@ async function wordBlob(record, customer, shop) {
           ],
         }),
         ...record.values.map(
-          (item) => new TableRow({ children: [cell(item.label, 120), cell(formatValue(item.value), 50, { bold: true, align: AlignmentType.RIGHT })] }),
+          (item) => new TableRow({ children: [cell(item.label, 120), cell(formatMeasure(item), 50, { bold: true, align: AlignmentType.RIGHT })] }),
         ),
       ],
     ),

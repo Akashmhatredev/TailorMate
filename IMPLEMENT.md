@@ -21,14 +21,15 @@ Two folders: `frontend/` (Vue 3, Quasar, Vite, Axios) and `backend/` (Flask, SQL
 
 - [x] Dashboard: totals, recently added customers, quick add, type-ahead search
 - [x] Customers: add, edit, delete, search by name or number, paged list, profile
-- [x] Measurements: Blouse, Kurti, Salwar / Pant, Custom; extra named rows; inches or centimetres; optional fields; decimals to 1/8
+- [x] Measurements: Blouse, Kurti, Salwar / Pant, Custom; extra named rows; inches or centimetres; optional fields; decimals (14.5) or fractions (14 1/2, 34 1/3, 28 3/4) from a ½ picker in each field, shown as entered on the sheet, history, compare and every export
 - [x] History: every save is a new record; view, filter by garment, edit, duplicate, delete, compare two
 - [x] A4 sheet: PDF, Word, PNG, JPG, print, from the sheet screen and the history list
 - [x] Desktop sidebar, phone bottom navigation
 
 ## What was tested, and how
 
-- [x] `npm test`: 18 tests pass. The real `schema.sql` runs in an in-memory Postgres; they cover RLS between two users, signed-out access, ownership, snapshots, cascades and constraints, plus the validation rules.
+- [x] `npm test`: 26 tests pass. The real `schema.sql` runs in an in-memory Postgres; they cover RLS between two users, signed-out access, ownership, snapshots, cascades and constraints, plus the validation rules and fraction parsing.
+- [x] Fractions (2026-12-13): 26 browser checks on the picker, typed fractions, sheet, history, edit, compare, Word, PDF/PNG, centimetres and phone layout. Field names fit from 360 px wide; below that the two longest (Sleeve Length, Sleeve Round) are cut short.
 - [x] `npm run build` succeeds, with and without the environment variables.
 - [x] Browser pass in Chrome, 88 checks, on the dev server and on the production build: sign-up, sign-in, session after reload, every screen, all five exports (including the contents of the Word file), print layout, phone layout, a second account that cannot see the first one's data, sign-up with email confirmation on, and sign-ups disabled.
 - [ ] **Not yet run against a real Supabase project.** No credentials were available, so the browser pass used a local stand-in for Supabase's HTTP API, with the app's real Supabase SDK in front of it and real Postgres enforcing `schema.sql` behind it. Supabase's own auth and API servers have not seen this app yet: do one pass through sign-up, a customer, a measurement and each export after step 5 of the README.

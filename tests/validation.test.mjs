@@ -82,6 +82,26 @@ test('bad measurement forms are refused with a clear message', () => {
   refuses({ values: Array.from({ length: 41 }, (_, i) => ({ label: `M${i}`, value: 1 })) }, /at most 40/)
 })
 
+test('fractions are saved with the number and the fraction as entered', () => {
+  assert.deepEqual(
+    cleanValues([
+      { label: 'Length', value: '14 1/2' },
+      { label: 'Bust', value: '34⅓' },
+      { label: 'Waist', value: '28.25' },
+      { label: 'Hip', value: '' },
+    ]),
+    [
+      { label: 'Length', value: 14.5, fraction: '1/2' },
+      { label: 'Bust', value: 34.333, fraction: '1/3' },
+      { label: 'Waist', value: 28.25 },
+      { label: 'Hip', value: null },
+    ],
+  )
+  assert.throws(() => cleanValues([{ label: 'Bust', value: '34 3/2' }]), /Bust must be a number, like 14.5 or 14 1\/2/)
+  assert.throws(() => cleanValues([{ label: 'Bust', value: '1000 1/2' }]), /between 0 and 999/)
+  assert.throws(() => cleanValues([{ label: '', value: '1/2' }]), /Give every measurement a name/)
+})
+
 test('values keep three decimals, so an eighth of an inch is exact', () => {
   assert.deepEqual(cleanValues([{ label: 'A', value: '14.125' }, { label: 'B', value: 0 }, { label: 'C', value: '999.9999' }].slice(0, 2)), [
     { label: 'A', value: 14.125 },

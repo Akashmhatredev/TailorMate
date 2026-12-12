@@ -29,7 +29,7 @@
           <tr v-for="item in column" :key="item.label">
             <th scope="row">{{ item.label }}</th>
             <td v-if="item.value === null">—</td>
-            <td v-else>{{ formatValue(item.value) }} <small>{{ record.unit }}</small></td>
+            <td v-else><MeasureValue :item="item" /> <small>{{ record.unit }}</small></td>
           </tr>
         </tbody>
       </table>
@@ -44,7 +44,8 @@
 
 <script setup>
 import { computed } from 'vue'
-import { formatDate, formatValue, unitName } from '../../utils/format'
+import { formatDate, unitName } from '../../utils/format'
+import MeasureValue from './MeasureValue.vue'
 
 const props = defineProps({
   record: { type: Object, required: true },

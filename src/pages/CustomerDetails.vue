@@ -150,7 +150,8 @@ import CompareDialog from '../components/measurements/CompareDialog.vue'
 import { deleteCustomer, getCustomer } from '../services/customerService'
 import { EXPORTS, exportRecord } from '../services/exportService'
 import { deleteRecord, listRecords } from '../services/measurementService'
-import { formatDate, formatStamp, formatValue, initial } from '../utils/format'
+import { formatDate, formatStamp, initial } from '../utils/format'
+import { formatMeasure } from '../utils/measure'
 import { GARMENTS } from '../utils/garments'
 
 const $q = useQuasar()
@@ -190,7 +191,7 @@ async function load() {
 
 function summary(record) {
   const filled = record.values.filter((v) => v.value !== null)
-  return filled.map((v) => `${v.label} ${formatValue(v.value)}`).join(' · ') + ` (${record.unit})`
+  return filled.map((v) => `${v.label} ${formatMeasure(v)}`).join(' · ') + ` (${record.unit})`
 }
 
 // Ticking a third record replaces the earliest tick, so two stay selected.
